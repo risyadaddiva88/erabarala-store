@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../providers/item_provider.dart';
 import '../providers/cart_provider.dart';
 import '../providers/transaction_provider.dart';
@@ -177,6 +178,8 @@ class _CashierScreenState extends State<CashierScreen> {
       ),
       body: Column(
         children: [
+          // Download APK banner
+          _DownloadApkBanner(),
           // Cart summary bar (animated)
           Consumer<CartProvider>(
             builder: (context, cart, _) {
@@ -689,6 +692,119 @@ class _CircleButton extends StatelessWidget {
           color: AppTheme.primaryYellow.withValues(alpha: 0.2),
         ),
         child: Icon(icon, size: 18, color: AppTheme.primaryYellow),
+      ),
+    );
+  }
+}
+
+/// Banner unduh APK: membuka halaman Releases repositori GitHub,
+/// tempat workflow CI mengunggah APK rilis terbaru.
+class _DownloadApkBanner extends StatefulWidget {
+  @override
+  State<_DownloadApkBanner> createState() => _DownloadApkBannerState();
+}
+
+class _DownloadApkBannerState extends State<_DownloadApkBanner> {
+  static const String releasesUrl =
+      'https://github.com/risyadaddiva/erabarala-store/releases/latest';
+  bool _dismissed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    if (_dismissed) return const SizedBox.shrink();
+    return Dismissible(
+      key: const Key('download-apk-banner'),
+      direction: DismissDirection.vertical,
+      onDismissed: (_) => setState(() => _dismissed = true),
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+        child: Material(
+          color: AppTheme.primaryYellow,
+          borderRadius: BorderRadius.circular(14),
+          elevation: 3,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () async {
+              final uri = Uri.parse(releasesUrl);
+              try {
+                await launchUrl(uri, mode: LaunchMode.externalApplication);
+              } catch (_) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(releasesUrl),
+                      backgroundColor: Colors.brown,
+                    ),
+                  );
+                }
+              }
+            },
+            child: Padding(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(
+                children: [
+                  const Icon(Icons.android_rounded,
+                      color: Colors.white, size: 28),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Unduh Aplikasi (APK)',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          'Versi terbaru tersedia di halaman rilis',
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  FilledButton.icon(
+                    onPressed: () async {
+                      final uri = Uri.parse(releasesUrl);
+                      try {
+                        await launchUrl(uri,
+                            mode: LaunchMode.externalApplication);
+                      } catch (_) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(releasesUrl),
+                              backgroundColor: Colors.brown,
+                            ),
+                          );
+                        }
+                      }
+                    },
+                    icon: const Icon(Icons.download_rounded, size: 18),
+                    label: const Text('Unduh'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: AppTheme.darkGray,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close,
+                        color: Colors.white70, size: 20),
+                    onPressed: () => setState(() => _dismissed = true),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
